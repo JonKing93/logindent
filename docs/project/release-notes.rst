@@ -1,6 +1,10 @@
 Release Notes
 =============
 
+1.0.1
+-----
+Fixes ``src`` packaging.
+
 1.0.0
 -----
 Initial release. Introduces the ``IndentLogger`` class, which includes:
