@@ -1,0 +1,10 @@
+Release Notes
+=============
+
+1.0.0
+-----
+Initial release. Introduces the ``IndentLogger`` class, which includes:
+
+* ``indent`` context manager
+* ``indented`` method to return new logger at the next indent level, and
+* Logger methods for all standard logging levels

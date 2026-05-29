@@ -1,0 +1,77 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "logindent"
+version = "1.0.0"
+description = "Utility class for indenting log messages"
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.11, <4"
+authors = [
+    {name = "Jonathan King", email = "jonking93@gmail.com"},
+]
+maintainers = [
+    {name = "Jonathan King", email = "jonking93@gmail.com"},
+]
+keywords = [
+    "logging",
+    "indent",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: System :: Logging",
+]
+
+[dependency-groups]
+tooling = ["poethepoet"]
+hooks = ["pre-commit"]
+security = ["pip-audit"]
+lint = ["ruff"]
+test = ["pytest", "pytest-issues", "coverage", "pytest-cov"]
+docs = ["sphinx", "furo", "sphinx-design", "sphinx-copybutton"]
+
+[project.urls]
+Repository = "https://github.com/JonKing93/logindent"
+Documentation = "https://logindent.readthedocs.io"
+
+
+#####
+# Dev Tool Configurations
+#####
+
+[tool.hatch.build]
+include = ["src/logindent.py"]
+sources = ["src"]
+
+[tool.poe]
+executor = "uv"
+include = "poe-tasks.toml"
+
+[tool.coverage.report]
+exclude_also = ["if TYPE_CHECKING"]
+
+[tool.ruff]
+lint.select = [
+    "E", # pycodestyle
+    "F", # Pyflakes
+    "UP", # pyupgrade
+    "B", # flake8-bugbear
+    "SIM", # flake8-simplify
+    "I", # isort
+    "S", # bandit
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "E712", "B028"]
