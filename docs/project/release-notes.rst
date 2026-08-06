@@ -1,6 +1,10 @@
 Release Notes
 =============
 
+1.1.1
+-----
+Update README with info on the ``block`` decorator.
+
 1.1.0
 -----
 Added the ``block`` decorator.
