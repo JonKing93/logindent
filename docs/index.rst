@@ -40,11 +40,13 @@ Indenting log messages is a simple way to make log messages more human readable.
 
 it is immediately clear where tasks 1 and 2 begin, and which sub-steps belong to each task.
 
-The ``logindent`` package provides the lightweight ``IndentLogger`` class to help implement this functionality. The class provides routines to track indenting levels and record log messages to standard logging streams. When logging messages, the correct amount of indentation will be prepended to the log message automatically. Users can manage the indentation level using either context blocks, or via managed ``IndentLogger`` objects.
+The ``logindent`` package provides the lightweight ``IndentLogger`` class to help implement this functionality. The class provides routines to track indenting levels and record log messages to standard logging streams. When logging messages, the correct amount of indentation will be prepended to the log message automatically. Users can manage the indentation level using context managers, decorators, and via managed ``IndentLogger`` objects.
 
 Examples
 --------
-Indented logging using context blocks:
+
+Context Manager
++++++++++++++++
 
 .. code-block:: python
 
@@ -71,9 +73,33 @@ Indented logging using context blocks:
     DEBUG -         Ran sub-step B
     INFO  - Completed task 1
 
-----
+Decorator
++++++++++
 
-Indented logging using managed loggers:
+.. code-block:: python
+
+    from logindent import IndentLogger
+
+    logger = IndentLogger('my-logger')
+
+    @logger.block("Starting my task", "Completed my task")
+    def my_task():
+        logger.debug("Running sub-task A")
+        ...
+        logger.debug("Running sub-task B")
+        ...
+
+    my_task()
+
+.. code-block:: none
+
+    INFO  - Starting my task
+    DEBUG -     Running sub-task A
+    DEBUG -     Running sub-task B
+    INFO  - Completed my task
+
+Managed Loggers
++++++++++++++++
 
 .. code-block:: python
 
@@ -100,7 +126,8 @@ Indented logging using managed loggers:
     DEBUG -         Ran sub-step B
     INFO  - Completed task 1
 
-----
+Customize Indentation
++++++++++++++++++++++
 
 Customize indent level and string:
 
@@ -122,12 +149,12 @@ Customize indent level and string:
     DEBUG - ......Running step 3
 
 
-When to use IndentLogger
-------------------------
+When to use logindent
+---------------------
 
-The ``IndentLogger`` class is best used when you want a lightweight, text-based solution to make logs more human-readable. In particular, ``IndentLogger`` works well for both console and file logs. By contrast, other solutions for human-readable logs (such as colorized messages or `rich trees <https://rich.readthedocs.io/en/stable/tree.html>`_) can sometimes render poorly when logged to file.
+Use ``logindent`` when you want a lightweight, text-based solution to make logs more human-readable. In particular, ``logindent`` works well for both console and file logs. By contrast, other solutions for human-readable logs (such as colorized messages or `rich trees <https://rich.readthedocs.io/en/stable/tree.html>`_) can sometimes render poorly when logged to file.
 
-Finally, if you want logs that are *machine* readable (rather than human readable), then consider using structured logging instead of ``IndentLogger``.
+Finally, if you want logs that are *machine* readable (rather than human readable), then consider using structured logging instead of ``logindent``.
 
 
 

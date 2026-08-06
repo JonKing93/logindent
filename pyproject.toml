@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "logindent"
-version = "1.0.1"
+version = "1.1.0"
 description = "Utility class for indenting log messages"
 license = "MIT"
 readme = "README.md"
@@ -54,6 +54,9 @@ Documentation = "https://logindent.readthedocs.io"
 [tool.poe]
 executor = "uv"
 include = "poe-tasks.toml"
+
+[tool.pytest]
+log_level = "DEBUG"
 
 [tool.coverage.report]
 exclude_also = ["if TYPE_CHECKING"]

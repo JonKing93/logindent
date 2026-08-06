@@ -193,3 +193,26 @@ Logging Messages
 .. _logging level: https://docs.python.org/3/library/logging.html#logging-levels
 
 .. _logging.Logger: https://docs.python.org/3/library/logging.html#logger-objects
+
+
+Decorator
+---------
+
+.. _IndentLogger.block:
+
+.. py:method:: IndentLogger.block(self, starting_message, completion_message=None, *, log_level='INFO')
+
+    Decorator that runs a function within an indented log record block
+
+    Syntax::
+
+        @block(starting_message)
+        @block(starting_message, completion_message)
+        @block(..., *, log_level)
+
+    Logs a message, increases the indent level, then runs the decorated function within an indented log block. Optionally logs a message at the original indent level upon completion. By default, logs the starting and completion messages at the "info" level. Use ``log_level`` to log these messages at a different level instead.
+
+    :Args:
+        * **starting_message** (*str*) -- A message to log before indenting the log record and running the decorated function
+        * **completion_message** (*str, optional*) -- An optional message to log upon completion of the decorated function. This message will be logged at the original indent level.
+        * **log_level** (*int | str, optional*) -- The logging level at which to log the starting and completion messages. May be an int, or a string indicating a standard Python `log level <https://docs.python.org/3/library/logging.html#logging-levels>`_ name. Options include: DEBUG, INFO (default), WARNING, ERROR, and CRITICAL.
