@@ -33,7 +33,11 @@ You can use the logger to log messages via the :ref:`debug <IndentLogger.debug>`
 
 Managing Indentation
 --------------------
-There are two strategies for managing message indentation: via :ref:`context managers <context>`, or via :ref:`managed loggers <managed>`.
+There are three strategies for managing message indentation:
+
+* :ref:`Context Managers <context>`,
+* :ref:`Decorators <decorator>`, and
+* :ref:`Managed Loggers <managed>`.
 
 
 .. _context:
@@ -61,6 +65,47 @@ You can use the :ref:`indent <IndentLogger.indent>` method to manage indentation
     DEBUG -         Ran sub-step A
     DEBUG -         Ran sub-step B
     INFO  - Completed task 1
+
+
+.. _decorator:
+
+Decorator
++++++++++
+You can use the :ref:`block <IndentLogger.block>` method to decorate a function. The decorated function will run within an indented log block, with a starting message and optional completion message::
+
+    @logger.block("Starting my task", "Completed my task")
+    def my_task():
+        logger.debug("Running step 1")
+        with logger.indent():
+            logger.debug("Ran sub-step A")
+            logger.debug("Ran sub-step B")
+        logger.debug("Running step 2")
+
+    my_task()
+
+.. code-block:: none
+
+    INFO  - Starting my task
+    DEBUG -     Running step 1
+    DEBUG -         Ran sub-step A
+    DEBUG -         Ran sub-step B
+    DEBUG -     Running step 2
+    INFO  - Completed my task
+
+Note that the completion message is option, and that you can adjust the log level of the starting and completion messages::
+
+    @logger.block("Starting my low-level task", log_level="DEBUG")
+    def low_task():
+        logger.warning("Something bad happened!")
+        logger.debug("Continued processing")
+
+    low_task()
+
+.. code-block:: none
+
+    DEBUG   - Starting my low-level task
+    WARNING -     Something bad happened!
+    DEBUG   -     Continued processing
 
 
 .. _managed:

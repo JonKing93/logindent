@@ -1,6 +1,7 @@
 import logging
 from logging import getLogger
 
+import pytest
 from pytest_issues import raises
 
 from logindent import IndentLogger
@@ -58,6 +59,11 @@ class TestInit:
         IndentLogger("test", indent_string=None)
 
 
+#####
+# Properties
+#####
+
+
 class TestLogger:
     def test_get(_):
         logger = IndentLogger("test")
@@ -96,6 +102,11 @@ class TestIndentString:
         logger.indent_string = ".."
 
 
+#####
+# Serialization
+#####
+
+
 class TestRepr:
     def test(_):
         logger = IndentLogger("test")
@@ -103,6 +114,11 @@ class TestRepr:
         assert output == (
             'IndentLogger(logger="test", indent_level=0, indent_string="    ")'
         )
+
+
+#####
+# Indenting
+#####
 
 
 class TestIndent:
@@ -122,15 +138,18 @@ class TestIndented:
         assert indented.indent_string == ".."
 
 
+#####
+# Message levels
+#####
+
+
 class TestLog:
     def test_default_string(_, caplog):
-        caplog.set_level(logging.DEBUG)
         logger = IndentLogger("test", indent_level=2)
         logger.log(logging.INFO, "Some info")
         assert caplog.record_tuples == [("test", logging.INFO, "        Some info")]
 
     def test_custom_string(_, caplog):
-        caplog.set_level(logging.DEBUG)
         logger = IndentLogger("test", indent_level=1, indent_string="..")
         logger.log(logging.WARNING, "Some warning")
         assert caplog.record_tuples == [("test", logging.WARNING, "..Some warning")]
@@ -138,7 +157,6 @@ class TestLog:
 
 class TestDebug:
     def test(_, caplog):
-        caplog.set_level(logging.DEBUG)
         logger = IndentLogger(
             "test",
             indent_level=2,
@@ -149,7 +167,6 @@ class TestDebug:
 
 class TestInfo:
     def test(_, caplog):
-        caplog.set_level(logging.INFO)
         logger = IndentLogger(
             "test",
             indent_level=2,
@@ -160,7 +177,6 @@ class TestInfo:
 
 class TestWarning:
     def test(_, caplog):
-        caplog.set_level(logging.WARNING)
         logger = IndentLogger(
             "test",
             indent_level=2,
@@ -173,7 +189,6 @@ class TestWarning:
 
 class TestError:
     def test(_, caplog):
-        caplog.set_level(logging.ERROR)
         logger = IndentLogger(
             "test",
             indent_level=2,
@@ -184,7 +199,6 @@ class TestError:
 
 class TestCritical:
     def test(_, caplog):
-        caplog.set_level(logging.CRITICAL)
         logger = IndentLogger(
             "test",
             indent_level=2,
@@ -195,9 +209,118 @@ class TestCritical:
         ]
 
 
+#####
+# Block decorator
+#####
+
+
+class TestValidateString:
+    def test_valid(_):
+        IndentLogger._validate_string("some error message", "some_param")
+
+    @raises(TypeError, "some_param must be a str")
+    def test_invalid(_):
+        IndentLogger._validate_string(5, "some_param")
+
+
+class TestValidateLogLevel:
+    @raises(TypeError, "log_level must be str or int")
+    def test_wrong_type(_):
+        IndentLogger._validate_log_level(1.2)
+
+    @pytest.mark.parametrize("level", (-10, 0, 30, 50))
+    def test_int(_, level):
+        output = IndentLogger._validate_log_level(level)
+        assert output is level
+
+    @pytest.mark.parametrize(
+        "input, expected",
+        (
+            ("info", 20),
+            ("INFO", 20),
+            ("iNfO", 20),
+            ("debug", 10),
+            ("warning", 30),
+            ("error", 40),
+            ("CRITICAL", 50),
+        ),
+    )
+    def test_valid_str(_, input, expected):
+        output = IndentLogger._validate_log_level(input)
+        assert output == expected
+
+    @raises(
+        ValueError,
+        "log_level string must be one of the following values",
+    )
+    def test_invalid_str(_):
+        IndentLogger._validate_log_level("invalid key")
+
+
+class TestBlock:
+    @raises(TypeError, "starting_message must be a str")
+    def test_invalid_start(_):
+        IndentLogger("test").block(5)
+
+    @raises(TypeError, "completion_message must be a str")
+    def test_invalid_complete(_):
+        IndentLogger("test").block("starting test task", 5)
+
+    @raises(ValueError, "log_level string must be one of the following values")
+    def test_invalid_level(_):
+        IndentLogger("test").block(
+            "starting test task", "completed task", log_level="unsupported"
+        )
+
+    def test_start_only(_, caplog):
+        logger = IndentLogger("test")
+
+        @logger.block("Starting test task")
+        def test():
+            logger.debug("Running subtask")
+
+        test()
+        assert caplog.record_tuples == [
+            ("test", logging.INFO, "Starting test task"),
+            ("test", logging.DEBUG, "    Running subtask"),
+        ]
+
+    def test_start_complete(_, caplog):
+        logger = IndentLogger("test")
+
+        @logger.block("Starting test task", "Completed task")
+        def test():
+            logger.debug("Running subtask")
+
+        test()
+        assert caplog.record_tuples == [
+            ("test", logging.INFO, "Starting test task"),
+            ("test", logging.DEBUG, "    Running subtask"),
+            ("test", logging.INFO, "Completed task"),
+        ]
+
+    def test_custom_level(_, caplog):
+        logger = IndentLogger("test")
+
+        @logger.block("Starting low-level task", "Completed task", log_level="debug")
+        def test():
+            logger.warning("Something bad happened!")
+
+        test()
+        assert caplog.record_tuples == [
+            ("test", logging.DEBUG, "Starting low-level task"),
+            ("test", logging.WARNING, "    Something bad happened!"),
+            ("test", logging.DEBUG, "Completed task"),
+        ]
+
+
+#####
+# Examples
+#####
+
+
 class TestExamples:
     def test_context(_, caplog):
-        caplog.set_level(logging.DEBUG)
         logger = IndentLogger("my-logger")
         logger.info("Starting task 1")
         with logger.indent():
@@ -219,8 +342,46 @@ class TestExamples:
             ("my-logger", logging.INFO, "Completed task 1"),
         ]
 
+    def test_decorator_1(_, caplog):
+
+        logger = IndentLogger("my-logger")
+
+        @logger.block("Starting my task", "Completed my task")
+        def my_task():
+            logger.debug("Running step 1")
+            with logger.indent():
+                logger.debug("Ran sub-step A")
+                logger.debug("Ran sub-step B")
+            logger.debug("Running step 2")
+
+        my_task()
+
+        assert caplog.record_tuples == [
+            ("my-logger", logging.INFO, "Starting my task"),
+            ("my-logger", logging.DEBUG, "    Running step 1"),
+            ("my-logger", logging.DEBUG, "        Ran sub-step A"),
+            ("my-logger", logging.DEBUG, "        Ran sub-step B"),
+            ("my-logger", logging.DEBUG, "    Running step 2"),
+            ("my-logger", logging.INFO, "Completed my task"),
+        ]
+
+    def test_decorator_2(_, caplog):
+        logger = IndentLogger("my-logger")
+
+        @logger.block("Starting my low-level task", log_level="DEBUG")
+        def low_task():
+            logger.warning("Something bad happened!")
+            logger.debug("Continued processing")
+
+        low_task()
+
+        assert caplog.record_tuples == [
+            ("my-logger", logging.DEBUG, "Starting my low-level task"),
+            ("my-logger", logging.WARNING, "    Something bad happened!"),
+            ("my-logger", logging.DEBUG, "    Continued processing"),
+        ]
+
     def test_managed(_, caplog):
-        caplog.set_level(logging.DEBUG)
         logger = IndentLogger("my-logger")
         logger.info("Starting task 1")
 
@@ -246,7 +407,6 @@ class TestExamples:
         ]
 
     def test_custom(_, caplog):
-        caplog.set_level(logging.DEBUG)
 
         logger = IndentLogger("my-logger", indent_level=2, indent_string="..")
 
